@@ -11,6 +11,8 @@ describe('子 → 親', () => {
     { t: 'leaveTable' },
     { t: 'start' },
     { t: 'leftGame', table: 3, round: 2 },
+    { t: 'setTurnLimit', sec: 90 },
+    { t: 'setTurnLimit', sec: null },
     { t: 'game', table: 3, round: 2, to: 1, m: { t: 'roll' } },
     { t: 'game', table: 3, round: 2, to: 'all', m: { x: [1, 2] } },
   ];
@@ -38,13 +40,19 @@ describe('子 → 親', () => {
   });
 });
 
+describe('持ち時間の要求', () => {
+  test.each([{ sec: 5 }, { sec: 601 }, { sec: 30.5 }, { sec: '60' }, {}])('範囲外・不正な値は null: %j', (v) => {
+    expect(decodeToHub({ t: 'setTurnLimit', ...v })).toBeNull();
+  });
+});
+
 describe('親 → 子', () => {
   const state: PlazaState = {
     members: [
       { id: 'h', name: 'ホスト' },
       { id: 'a', name: 'たろう' },
     ],
-    tables: [{ id: 1, game: 'six', seats: ['h', 'a'], status: 'playing', round: 1, players: ['h', null] }],
+    tables: [{ id: 1, game: 'six', seats: ['h', 'a'], status: 'playing', round: 1, players: ['h', null], turnLimitSec: null }],
   };
   const samples: FromHub[] = [
     { t: 'welcome', you: 'a' },
@@ -62,8 +70,16 @@ describe('親 → 子', () => {
     { t: 'state', state: { members: [], tables: [{ ...state.tables[0], game: 'chess' }] } },
     { t: 'state', state: { members: [], tables: [{ ...state.tables[0], status: 'sleeping' }] } },
     { t: 'state', state: { members: [{ id: 'a', name: 'x'.repeat(50) }], tables: [] } },
+    { t: 'state', state: { members: [], tables: [{ ...state.tables[0], turnLimitSec: '60' }] } },
+    { t: 'state', state: { members: [], tables: [{ ...state.tables[0], turnLimitSec: 5 }] } },
     { t: 'game', table: 1, round: 1, from: -1, m: {} },
   ])('壊れたデータは null: %j', (data) => {
     expect(decodeFromHub(data)).toBeNull();
+  });
+
+  test('持ち時間のない古い形の卓は、制限なしとして受け取る', () => {
+    const { turnLimitSec: _, ...old } = state.tables[0];
+    const got = decodeFromHub({ t: 'state', state: { members: state.members, tables: [old] } });
+    expect(got?.t === 'state' && got.state.tables[0].turnLimitSec).toBeNull();
   });
 });

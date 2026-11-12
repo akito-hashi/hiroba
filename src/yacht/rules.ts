@@ -40,6 +40,22 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   yacht: 'ヨット',
 };
 
+// 役の説明（画面の「役の説明」に出す）
+export const CATEGORY_HINTS: Record<Category, string> = {
+  ones: '1の目の合計',
+  twos: '2の目の合計',
+  threes: '3の目の合計',
+  fours: '4の目の合計',
+  fives: '5の目の合計',
+  sixes: '6の目の合計',
+  choice: '5個の合計',
+  fourDice: '同じ目が4個以上で、5個の合計',
+  fullHouse: '3個＋2個の組で、5個の合計（5個とも同じ目は不可）',
+  sStraight: '4つ続きの目で15点',
+  bStraight: '5つ続きの目で30点',
+  yacht: '5個とも同じ目で50点',
+};
+
 export type Sheet = Partial<Record<Category, number>>;
 
 const sum = (dice: Dice) => dice.reduce((a, b) => a + b, 0);

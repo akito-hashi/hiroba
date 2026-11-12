@@ -130,4 +130,15 @@ describe('Hub と PlazaClient', () => {
     }
     expect(got.filter((m) => m.t === 'rejected')).toEqual([{ t: 'rejected', reason: 'full' }]);
   });
+
+  test('卓の主が持ち時間を変えると、全員に配られる', () => {
+    const { clients } = setup();
+    clients.a.request({ t: 'create', game: 'hb' });
+    clients.b.request({ t: 'join', table: clients.a.myTable()!.id });
+    clients.a.request({ t: 'setTurnLimit', sec: 45 });
+    for (const c of Object.values(clients)) expect(c.state?.tables[0].turnLimitSec).toBe(45);
+    // 主でない人の要求は通らない
+    clients.b.request({ t: 'setTurnLimit', sec: 60 });
+    expect(clients.host.state?.tables[0].turnLimitSec).toBe(45);
+  });
 });

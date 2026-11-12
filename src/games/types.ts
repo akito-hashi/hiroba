@@ -20,9 +20,10 @@ export function pairLink(link: TableLink, seat: number): PeerLink {
 
 export type PlayMode =
   | { kind: 'practice' }
-  | { kind: 'cpu'; level: CpuLevel }
+  // turnLimitSec はヒットアンドブローの1ターンの持ち時間（秒）。null・省略は制限なし
+  | { kind: 'cpu'; level: CpuLevel; turnLimitSec?: number | null }
   // 卓での対戦。seat は卓の中の席（0 が卓の主）、names は席順の名前
-  | { kind: 'online'; seat: number; names: string[]; link: TableLink };
+  | { kind: 'online'; seat: number; names: string[]; link: TableLink; turnLimitSec?: number | null };
 
 export type GameContext = {
   root: HTMLElement;

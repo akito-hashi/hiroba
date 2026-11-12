@@ -223,4 +223,68 @@ describe('HbSession', () => {
     await p.a.setSecret(A_SECRET);
     expect(n).toBeGreaterThan(0);
   });
+
+  test('持ち時間切れ: 自分の番なら時間切れを記録して pass を送り、相手の番になる', async () => {
+    const p = await ready();
+    expect(p.a.timeUp()).toBe(true);
+    expect(p.sent[0].at(-1)).toEqual({ t: 'pass' });
+    expect(p.a.view().myHistory).toEqual([{ timeout: true }]);
+    expect(p.a.view().myTurn).toBe(false);
+    await p.flush();
+    expect(p.b.view().oppHistory).toEqual([{ timeout: true }]);
+    expect(p.b.view().myTurn).toBe(true);
+    // 両方の記録が同じ
+    expect(p.b.view().oppHistory).toEqual(p.a.view().myHistory);
+  });
+
+  test('推測を送ったあとの持ち時間切れは何もしない', async () => {
+    const p = await ready();
+    p.a.guess([5, 3, 3, 0]);
+    const before = p.sent[0].length;
+    expect(p.a.timeUp()).toBe(false);
+    expect(p.sent[0].length).toBe(before);
+    await p.flush();
+    expect(p.a.view().myHistory).toEqual([{ guess: [5, 3, 3, 0], result: { hit: 2, blow: 1 } }]);
+  });
+
+  test('相手の番でないときに来た pass は無視する', async () => {
+    const p = await ready();
+    await p.a.receive({ t: 'pass' });
+    expect(p.a.view().oppHistory).toEqual([]);
+    expect(p.a.view().myTurn).toBe(true);
+  });
+
+  test('相手が持ち時間を大きく超えたら、相手の負け', async () => {
+    const p = await ready();
+    p.a.timeUp();
+    await p.flush();
+    // a から見て b の番
+    p.a.opponentOverTime();
+    expect(p.a.view().phase).toBe('ended');
+    expect(p.a.view().outcome).toEqual({ winner: 0, reason: 'stalled' });
+  });
+
+  test('自分の番に opponentOverTime を呼んでも何も起きない', async () => {
+    const p = await ready();
+    p.a.opponentOverTime();
+    expect(p.a.view().phase).toBe('playing');
+  });
+
+  test('自分の番のまま持ち時間を大きく過ぎたら、自分の負けとして終わる（相手の判断と一致する）', async () => {
+    const p = await ready();
+    p.a.selfOverTime();
+    expect(p.a.view().phase).toBe('ended');
+    expect(p.a.view().outcome).toEqual({ winner: 1, reason: 'stalled' });
+    // 相手側も同じ結論
+    p.b.opponentOverTime();
+    expect(p.b.view().outcome).toEqual({ winner: 1, reason: 'stalled' });
+  });
+
+  test('相手の番に selfOverTime を呼んでも何も起きない', async () => {
+    const p = await ready();
+    p.a.timeUp();
+    await p.flush();
+    p.a.selfOverTime();
+    expect(p.a.view().phase).toBe('playing');
+  });
 });

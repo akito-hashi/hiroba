@@ -1,7 +1,7 @@
 import { decideCpu } from '../yacht/cpu';
 import { YachtGame, type YachtState } from '../yacht/game';
 import type { Category } from '../yacht/rules';
-import { button, diceArea, el, results, scoreTable } from '../yacht/ui';
+import { button, categoryGuide, diceArea, el, results, scoreTable } from '../yacht/ui';
 import type { GameContext, GameInstance, GameModule } from './types';
 import { YachtOnline } from './yacht-online';
 
@@ -23,8 +23,11 @@ function drawBoard(
   const left = el('div', 'side');
   if (s.ended) left.append(results(ranking()), ...endButtons);
   else left.append(diceArea({ state: s, canAct: myTurn, onHold: act.hold, onRoll: act.roll }), ...playButtons);
+  // 左の列: サイコロの台と、その下に役の説明
+  const col = el('div', 'left-col');
+  col.append(left, categoryGuide());
   const board = el('div', 'board');
-  board.append(left, scoreTable({ state: s, mySeat, onScore: act.score }));
+  board.append(col, scoreTable({ state: s, mySeat, onScore: act.score }));
   app.replaceChildren(board);
 }
 

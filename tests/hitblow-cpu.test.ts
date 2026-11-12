@@ -29,6 +29,12 @@ describe('chooseGuess', () => {
     expect(score(g, [0, 1, 2, 3])).toEqual({ hit: 1, blow: 1 });
   });
 
+  test.each<HbCpuLevel>(['weak', 'normal', 'strong'])('%s は時間切れの行を飛ばして、推測の行と矛盾しない推測をする', (level) => {
+    const history: Entry[] = [{ guess: [0, 1, 2, 3], result: { hit: 1, blow: 1 } }, { timeout: true }];
+    const g = chooseGuess(history, level, createRng(3));
+    expect(score(g, [0, 1, 2, 3])).toEqual({ hit: 1, blow: 1 });
+  });
+
   test('つよいは平均6手以内で当てる', () => {
     const rng = createRng(9);
     const secrets = Array.from({ length: 30 }, () => Array.from({ length: CODE_LENGTH }, () => Math.floor(rng() * 6)));

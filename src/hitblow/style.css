@@ -72,3 +72,19 @@ button:disabled {
   opacity: 0.4;
   cursor: default;
 }
+
+/* 持ち時間の残りと、時間切れの行 */
+.hb-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: bold;
+}
+.hb-clock.low {
+  color: #ef4444;
+}
+.history .row.timeout {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.timeout-text {
+  color: #9ca3af;
+}

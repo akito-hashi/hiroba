@@ -1,5 +1,5 @@
 import type { Ranking, YachtState } from './game';
-import { CATEGORIES, CATEGORY_LABELS, type Category, MAX_ROLLS, UPPER, UPPER_BONUS, UPPER_BONUS_THRESHOLD, scoreFor, total, upperBonus, upperTotal } from './rules';
+import { CATEGORIES, CATEGORY_HINTS, CATEGORY_LABELS, type Category, MAX_ROLLS, UPPER, UPPER_BONUS, UPPER_BONUS_THRESHOLD, scoreFor, total, upperBonus, upperTotal } from './rules';
 
 // 画面の部品を組み立てるだけ。状態は持たない
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
@@ -118,6 +118,19 @@ export function scoreTable({ state, mySeat, online, onScore }: TableProps): HTML
   CATEGORIES.filter((c) => !UPPER.includes(c)).forEach(catRow);
   addRow('合計', (i) => el('td', '', String(total(state.players[i].sheet))), 'total');
   return table;
+}
+
+// 役の説明の一覧。エース〜シックスは1行にまとめる
+export function categoryGuide(): HTMLElement {
+  const box = el('section', 'cat-guide');
+  box.append(el('h3', '', '役の説明'));
+  const list = el('dl');
+  const add = (name: string, hint: string) => list.append(el('dt', '', name), el('dd', '', hint));
+  add(`${CATEGORY_LABELS[UPPER[0]]}〜${CATEGORY_LABELS[UPPER[UPPER.length - 1]]}`, 'その目の合計');
+  add('ボーナス', `上の6つの合計が${UPPER_BONUS_THRESHOLD}点以上で+${UPPER_BONUS}点`);
+  for (const c of CATEGORIES.filter((c) => !UPPER.includes(c))) add(CATEGORY_LABELS[c], CATEGORY_HINTS[c]);
+  box.append(list);
+  return box;
 }
 
 export function results(ranking: Ranking): HTMLElement {

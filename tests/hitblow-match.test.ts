@@ -98,4 +98,36 @@ describe('HitBlowMatch', () => {
     m.cheated(0);
     expect(m.outcome()).toEqual({ winner: 1, reason: 'cheat' });
   });
+
+  test('時間切れ（pass）も1ターンに数え、相手の番になる', () => {
+    const m = new HitBlowMatch();
+    expect(m.pass(1)).toBe(false);
+    expect(m.pass(0)).toBe(true);
+    expect(m.turnOf()).toBe(1);
+    expect(m.turns()).toEqual([1, 0]);
+    expect(m.history(0)).toEqual([{ timeout: true }]);
+  });
+
+  test(`両者 ${MAX_TURNS} ターン時間切れなら引き分け`, () => {
+    const m = new HitBlowMatch();
+    for (let i = 0; i < MAX_TURNS; i++) {
+      m.pass(0);
+      m.pass(1);
+    }
+    expect(m.outcome()).toEqual({ winner: 'draw', reason: 'turns' });
+  });
+
+  test('先攻が当て、後攻が時間切れなら先攻の勝ち', () => {
+    const m = new HitBlowMatch();
+    m.record(0, g, solved);
+    m.pass(1);
+    expect(m.outcome()).toEqual({ winner: 0, reason: 'solved' });
+  });
+
+  test('先攻が時間切れ、後攻が当てたら後攻の勝ち', () => {
+    const m = new HitBlowMatch();
+    m.pass(0);
+    m.record(1, g, solved);
+    expect(m.outcome()).toEqual({ winner: 1, reason: 'solved' });
+  });
 });

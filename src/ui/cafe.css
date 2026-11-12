@@ -409,6 +409,22 @@ kbd {
   color: var(--ink);
   border-top-color: var(--pink);
 }
+/* 役の説明は、点数表と同じ紙に印刷された早見表のように */
+.yacht-app .cat-guide {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-2);
+}
+.yacht-app .cat-guide h3 {
+  color: var(--ink);
+}
+.yacht-app .cat-guide dt {
+  color: #6b4a2b;
+}
+.yacht-app .cat-guide dd {
+  color: var(--muted);
+}
 .yacht-app .results li {
   background: var(--paper-2);
 }
@@ -430,6 +446,18 @@ kbd {
 }
 .hb-target {
   background: rgba(47, 111, 115, 0.1);
+}
+.hb-app .hb-clock {
+  margin: -2px 0 6px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.hb-app .hb-clock.low {
+  color: var(--pink);
+}
+.hb-app .timeout-text {
+  color: var(--muted);
+  font-weight: 700;
 }
 .hb-app .history .row {
   background:
@@ -479,4 +507,82 @@ kbd {
   box-shadow:
     0 4px 0 #8a5a2b,
     0 16px 28px rgba(60, 30, 0, 0.35);
+}
+
+/* スマホ: サイコロの台 → 役の説明 → 点数表 の順に縦に並べる */
+@media (max-width: 760px) {
+  #app.yacht-app {
+    width: 100%;
+    padding: 14px;
+  }
+  .yacht-app .board {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    width: 100%;
+  }
+  .yacht-app .side {
+    min-width: 0;
+  }
+  .yacht-app .dice {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .yacht-app .die {
+    width: 52px;
+    height: 52px;
+  }
+  .yacht-app .sheet {
+    width: 100%;
+  }
+  .yacht-app .sheet tr > th:first-child {
+    white-space: nowrap;
+  }
+}
+
+/* ---- ヒットアンドブローの持ち時間の入力 ---- */
+.limit-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.limit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.limit-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pink);
+}
+.limit-fields {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.limit-num {
+  width: 3.4em;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fffdf6;
+  color: var(--ink);
+  font: inherit;
+  text-align: right;
+}
+.limit-num:disabled {
+  opacity: 0.5;
+}
+.table-room .limit-editor,
+.table-room .limit-text {
+  justify-content: center;
+  text-align: center;
+  margin: 4px 0 0;
 }

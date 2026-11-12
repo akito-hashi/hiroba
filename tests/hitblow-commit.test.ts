@@ -46,4 +46,10 @@ describe('verifyReveal', () => {
     const salt = randomSalt();
     expect(await verifyReveal(await commit(secret, salt), [9, 9, 9, 9], salt, [])).toBe(false);
   });
+
+  test('時間切れの行は照合に使わない', async () => {
+    const salt = randomSalt();
+    const entries = [honest[0], { timeout: true as const }, honest[1]];
+    expect(await verifyReveal(await commit(secret, salt), secret, salt, entries)).toBe(true);
+  });
 });

@@ -1,5 +1,5 @@
 import { createRng } from '../core/rng';
-import type { Entry } from './match';
+import { type Entry, type Guessed, isGuessed } from './match';
 import type { HbMsg } from './protocol';
 import { CODE_LENGTH, COLOR_COUNT, type Code, score } from './rules';
 import { HbSession } from './session';
@@ -18,7 +18,7 @@ const ALL_CODES: Code[] = (() => {
   return out;
 })();
 
-const consistent = (code: Code, entries: Entry[]) =>
+const consistent = (code: Code, entries: Guessed[]) =>
   entries.every(({ guess, result }) => {
     const r = score(code, guess);
     return r.hit === result.hit && r.blow === result.blow;
@@ -46,7 +46,9 @@ function minimaxGuess(cands: Code[]): Code {
   return best;
 }
 
-export function chooseGuess(history: Entry[], level: HbCpuLevel, rng: () => number): Code {
+export function chooseGuess(entries: Entry[], level: HbCpuLevel, rng: () => number): Code {
+  // 時間切れの行は手がかりにならないので飛ばす
+  const history = entries.filter(isGuessed);
   if (level === 'weak') {
     // 直前の結果とだけ矛盾しない並びから適当に選ぶ
     const last = history.slice(-1);

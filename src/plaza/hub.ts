@@ -65,7 +65,9 @@ export class Hub {
             ? this.plaza.leaveTable(id)
             : m.t === 'start'
               ? this.plaza.start(id)
-              : this.plaza.leftGame(id, m.table, m.round);
+              : m.t === 'setTurnLimit'
+                ? this.plaza.setTurnLimit(id, m.sec)
+                : this.plaza.leftGame(id, m.table, m.round);
     if (changed) this.broadcast();
   }
 

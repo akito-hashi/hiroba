@@ -147,3 +147,49 @@ describe('卓', () => {
     expect(p.createTable('ghost', 'six')).toBeNull();
   });
 });
+
+describe('ヒットアンドブローの持ち時間', () => {
+  function hbTable() {
+    const p = plazaWith('あき', 'ぶん');
+    const t = p.createTable('m1', 'hb')!;
+    p.joinTable('m2', t);
+    return { p, t };
+  }
+
+  test('作った卓は制限なし', () => {
+    const { p, t } = hbTable();
+    expect(p.table(t)?.turnLimitSec).toBeNull();
+  });
+
+  test('卓の主が開始前に変えられ、開始と再開を繰り返しても残る', () => {
+    const { p, t } = hbTable();
+    expect(p.setTurnLimit('m1', 90)).toBe(true);
+    expect(p.table(t)?.turnLimitSec).toBe(90);
+    p.start('m1');
+    p.leftGame('m1', t, 1);
+    p.leftGame('m2', t, 1);
+    p.start('m1');
+    expect(p.table(t)?.turnLimitSec).toBe(90);
+    p.leftGame('m1', t, 2);
+    p.leftGame('m2', t, 2);
+    expect(p.setTurnLimit('m1', null)).toBe(true);
+    expect(p.table(t)?.turnLimitSec).toBeNull();
+  });
+
+  test('主でない人・開始後・範囲外の値では変わらない', () => {
+    const { p, t } = hbTable();
+    expect(p.setTurnLimit('m2', 60)).toBe(false);
+    expect(p.setTurnLimit('m1', 5)).toBe(false);
+    expect(p.setTurnLimit('m1', 30.5)).toBe(false);
+    p.start('m1');
+    expect(p.setTurnLimit('m1', 60)).toBe(false);
+    expect(p.table(t)?.turnLimitSec).toBeNull();
+  });
+
+  test('ヒットアンドブロー以外の卓では変えられない', () => {
+    const p = plazaWith('あき');
+    const t = p.createTable('m1', 'yacht')!;
+    expect(p.setTurnLimit('m1', 60)).toBe(false);
+    expect(p.table(t)?.turnLimitSec).toBeNull();
+  });
+});

@@ -83,6 +83,31 @@ export class HbSession {
     return true;
   }
 
+  // 自分の持ち時間が切れた。推測を送っていなければ、時間切れとして番を終える
+  timeUp(): boolean {
+    if (!this.view().myTurn) return false;
+    this.match.pass(this.me);
+    this.send({ t: 'pass' });
+    this.afterRecord();
+    this.onChange();
+    return true;
+  }
+
+  // 相手の番のまま、持ち時間を大きく過ぎても推測も時間切れも来ないとき、画面から呼ぶ
+  opponentOverTime() {
+    if (this.phase !== 'playing' || this.match.turnOf() !== this.opp) return;
+    this.giveUpOnOpponent('stalled');
+  }
+
+  // 自分の番のまま持ち時間を大きく過ぎた（裏に回してページが止まっていた等）。
+  // 相手はすでにこちらの負けと判断しているので、同じ結論にそろえる
+  selfOverTime() {
+    if (this.phase !== 'playing' || this.match.turnOf() !== this.me || this.pendingGuess) return;
+    this.match.forfeit(this.me, 'stalled');
+    this.phase = 'ended';
+    this.onChange();
+  }
+
   async receive(m: HbMsg): Promise<void> {
     switch (m.t) {
       case 'ready':
@@ -98,6 +123,11 @@ export class HbSession {
         this.afterRecord();
         break;
       }
+      case 'pass':
+        if (this.phase !== 'playing' || this.match.turnOf() !== this.opp) return;
+        this.match.pass(this.opp);
+        this.afterRecord();
+        break;
       case 'result':
         if (!this.pendingGuess) return;
         this.match.record(this.me, this.pendingGuess, { hit: m.hit, blow: m.blow });

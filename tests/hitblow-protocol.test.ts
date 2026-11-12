@@ -9,6 +9,7 @@ describe('hitblow protocol', () => {
     { t: 'result', hit: 2, blow: 1 },
     { t: 'result', hit: 4, blow: 0 },
     { t: 'reveal', secret: [1, 1, 1, 1], salt: 'f'.repeat(32) },
+    { t: 'pass' },
   ];
 
   test.each(samples)('送って受け取ったら中身が変わらない: $t', (msg) => {

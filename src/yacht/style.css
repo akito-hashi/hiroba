@@ -36,6 +36,37 @@ a {
   align-items: center;
   min-width: 260px;
 }
+/* 左の列: サイコロの台の下に役の説明。説明の長さで列の幅を広げない */
+.left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cat-guide {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+.cat-guide h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.cat-guide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.cat-guide dt {
+  font-weight: bold;
+  white-space: nowrap;
+}
+.cat-guide dd {
+  margin: 0;
+  color: #9ca3af;
+}
 .dice-area {
   display: flex;
   flex-direction: column;

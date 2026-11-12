@@ -1,12 +1,18 @@
 import { CpuHbPlayer } from '../hitblow/cpu';
-import type { Outcome, Player } from '../hitblow/match';
+import { type Entry, type Outcome, type Player, isGuessed } from '../hitblow/match';
 import { type HbMsg, decodeHb } from '../hitblow/protocol';
 import { CODE_LENGTH, COLOR_COUNT, type Code, MAX_TURNS } from '../hitblow/rules';
 import { HbSession } from '../hitblow/session';
+import { formatRemaining } from '../hitblow/time-limit';
 import { type GameContext, type GameInstance, type GameModule, pairLink } from './types';
 
 // 相手の判定・正解の公開をこれ以上待たされたら、相手の負けにする
 const STALL_LIMIT_MS = 90_000;
+// 相手が持ち時間をこれだけ過ぎても推測も時間切れも来なければ、相手の負けにする
+const OVERTIME_GRACE_MS = 10_000;
+// 残りがこれ以下になったら時計を目立たせる
+const LOW_TIME_MS = 10_000;
+const CLOCK_TICK_MS = 250;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -28,11 +34,17 @@ function ballsRow(code: Code, className = 'row') {
   return row;
 }
 
-function historyList(entries: { guess: Code; result: { hit: number; blow: number } }[]) {
+function historyList(entries: Entry[]) {
   const list = el('div', 'history');
   if (entries.length === 0) list.append(el('div', 'sub empty-history', 'まだありません'));
   entries.forEach((e, i) => {
     const row = el('div', 'row');
+    if (!isGuessed(e)) {
+      row.classList.add('timeout');
+      row.append(el('span', 'n', `${i + 1}`), el('span', 'timeout-text', '時間切れ'));
+      list.append(row);
+      return;
+    }
     // 結果はピンで見せる: ヒットはピンク、ブローは白、外れは空き
     const pegs = el('span', 'pegs');
     pegs.title = `${e.result.hit}ヒット ${e.result.blow}ブロー`;
@@ -52,7 +64,8 @@ function outcomeText(o: Outcome, me: Player, vsCpu: boolean) {
   if (o.reason === 'cheat')
     return o.winner === me ? `${opp}の判定に不正があったか、正解が公開されませんでした。あなたの勝ち！` : '判定の不正が見つかりました。あなたの負け';
   if (o.reason === 'disconnect') return `${opp}が切断しました。あなたの勝ち！`;
-  if (o.reason === 'stalled') return `${opp}から応答がありません。あなたの勝ち！`;
+  if (o.reason === 'stalled')
+    return o.winner === me ? `${opp}から応答がありません。あなたの勝ち！` : '持ち時間を大きく過ぎたため、あなたの負け';
   if (o.winner === 'draw') return o.reason === 'turns' ? `${MAX_TURNS}ターンで決着せず、引き分け` : '同じターンで当て合って、引き分け';
   return o.winner === me ? 'あなたの勝ち！' : 'あなたの負け…';
 }
@@ -72,10 +85,17 @@ function mount(ctx: GameContext): GameInstance {
   let draft: Code = [];
   let stallTimer: number | null = null;
   let disposed = false;
+  // 持ち時間。手番が変わるたびに締め切りを決め直す（時刻で比べるので、裏のタブで時計が遅れても狂わない）
+  const limitSec = mode.kind === 'practice' ? null : (mode.turnLimitSec ?? null);
+  let turnKey = '';
+  let deadline = 0;
+  let clockEl: HTMLElement | null = null;
+  const clockTimer = limitSec === null ? null : window.setInterval(tick, CLOCK_TICK_MS);
 
   function start() {
     cpu?.dispose();
     draft = [];
+    turnKey = '';
     if (mode.kind === 'online') {
       const link = pairLink(mode.link, mode.seat);
       session = new HbSession(mode.seat === 0 ? 0 : 1, (m) => link.send(m));
@@ -99,6 +119,41 @@ function mount(ctx: GameContext): GameInstance {
         session.opponentStalled();
       }, STALL_LIMIT_MS);
     }
+  }
+
+  function tick() {
+    if (disposed || limitSec === null) return;
+    const v = session.view();
+    if (v.phase !== 'playing') return;
+    const left = deadline - Date.now();
+    if (clockEl) {
+      clockEl.textContent = `残り ${formatRemaining(left)}`;
+      clockEl.classList.toggle('low', left <= LOW_TIME_MS);
+    }
+    if (left > 0) return;
+    if (v.myTurn) {
+      draft = [];
+      // 猶予も過ぎていたら、相手はもうこちらの負けと判断している。同じ結論にそろえる
+      if (!vsCpu && left <= -OVERTIME_GRACE_MS) session.selfOverTime();
+      else session.timeUp();
+    } else if (!vsCpu && !v.waitingResult && left <= -OVERTIME_GRACE_MS) {
+      session.opponentOverTime();
+    }
+  }
+
+  // 手番（両者の記録の数）が変わったら締め切りを決め直す
+  function updateDeadline(v: ReturnType<HbSession['view']>) {
+    if (limitSec === null || v.phase !== 'playing') return;
+    const key = `${v.myHistory.length}:${v.oppHistory.length}`;
+    if (key === turnKey) return;
+    turnKey = key;
+    deadline = Date.now() + limitSec * 1000;
+  }
+
+  function clock() {
+    clockEl = el('div', 'hb-clock');
+    clockEl.setAttribute('aria-live', 'off');
+    return clockEl;
   }
 
   function showMessage(text: string, extra: Node[] = []) {
@@ -151,17 +206,21 @@ function mount(ctx: GameContext): GameInstance {
   // 自分の推測と相手の推測を横に並べる。今の番の側を光らせる
   function boards(v: ReturnType<HbSession['view']>) {
     const playing = v.phase === 'playing';
-    const mine = el('section', `hb-board${playing && (v.myTurn || v.waitingResult) ? ' active' : ''}`);
+    const mineActive = playing && (v.myTurn || v.waitingResult);
+    const timed = playing && limitSec !== null;
+    const mine = el('section', `hb-board${mineActive ? ' active' : ''}`);
+    mine.append(el('h3', '', 'あなたの推測'));
+    if (timed && mineActive) mine.append(clock());
     mine.append(
-      el('h3', '', 'あなたの推測'),
       el('div', 'sub', `${opp}の正解を当てる（${v.myHistory.length} / ${MAX_TURNS}）`),
       historyList(v.myHistory),
     );
-    const theirs = el('section', `hb-board${playing && !v.myTurn && !v.waitingResult ? ' active' : ''}`);
+    const theirs = el('section', `hb-board${playing && !mineActive ? ' active' : ''}`);
     const target = el('div', 'hb-target');
     target.append(el('span', 'sub', 'あなたの正解'), ballsRow(v.mySecret ?? [], 'row small'));
+    theirs.append(el('h3', '', `${opp}の推測`));
+    if (timed && !mineActive) theirs.append(clock());
     theirs.append(
-      el('h3', '', `${opp}の推測`),
       el('div', 'sub', `あなたの正解を当てに来る（${v.oppHistory.length} / ${MAX_TURNS}）`),
       target,
       historyList(v.oppHistory),
@@ -176,6 +235,8 @@ function mount(ctx: GameContext): GameInstance {
     const v = session.view();
     const me = session.me;
     watchStall(v.waitingResult || v.phase === 'revealing');
+    updateDeadline(v);
+    clockEl = null;
     const nodes: Node[] = [];
     switch (v.phase) {
       case 'setup':
@@ -190,6 +251,7 @@ function mount(ctx: GameContext): GameInstance {
         nodes.push(boards(v));
         nodes.push(composer('決定', v.myTurn, (c) => session.guess(c)));
         showMessage(status, nodes);
+        tick();
         return;
       }
       case 'revealing':
@@ -225,6 +287,7 @@ function mount(ctx: GameContext): GameInstance {
     dispose() {
       disposed = true;
       watchStall(false);
+      if (clockTimer !== null) clearInterval(clockTimer);
       offMessage();
       cpu?.dispose();
     },

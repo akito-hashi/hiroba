@@ -1,3 +1,4 @@
+import { isTurnLimit } from '../hitblow/time-limit';
 import { GAME_IDS, type GameId, MAX_MEMBERS, NAME_MAX, type PlazaState, type Table } from './state';
 
 // 卓の中の席番号の上限（ヨットの6人）
@@ -11,6 +12,7 @@ export type ToHub =
   | { t: 'join'; table: number }
   | { t: 'leaveTable' }
   | { t: 'start' }
+  | { t: 'setTurnLimit'; sec: number | null }
   | { t: 'leftGame'; table: number; round: number }
   // 卓の中のゲームのメッセージ。to は宛先の席か全員
   | { t: 'game'; table: number; round: number; to: number | 'all'; m: unknown };
@@ -44,6 +46,8 @@ export function decodeToHub(data: unknown): ToHub | null {
     case 'leaveTable':
     case 'start':
       return { t: data.t };
+    case 'setTurnLimit':
+      return isTurnLimit(data.sec) ? { t: 'setTurnLimit', sec: data.sec } : null;
     case 'leftGame':
       return isCount(data.table) && isCount(data.round) ? { t: 'leftGame', table: data.table, round: data.round } : null;
     case 'game':
@@ -58,11 +62,14 @@ export function decodeToHub(data: unknown): ToHub | null {
 function decodeTable(v: unknown): Table | null {
   if (!isObj(v)) return null;
   const { id, game, seats, status, round, players } = v;
+  // 持ち時間のない古い形の状態は、制限なしとして受け取る
+  const turnLimitSec = v.turnLimitSec === undefined ? null : v.turnLimitSec;
+  if (!isTurnLimit(turnLimitSec)) return null;
   if (!isCount(id) || !isGame(game) || !isCount(round)) return null;
   if (status !== 'waiting' && status !== 'playing') return null;
   if (!Array.isArray(seats) || seats.length > MAX_SEATS || !seats.every(isId)) return null;
   if (!Array.isArray(players) || players.length > MAX_SEATS || !players.every((p) => p === null || isId(p))) return null;
-  return { id, game, seats: [...seats], status, round, players: [...players] };
+  return { id, game, seats: [...seats], status, round, players: [...players], turnLimitSec };
 }
 
 function decodeState(v: unknown): PlazaState | null {

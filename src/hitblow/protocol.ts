@@ -4,7 +4,9 @@ export type HbMsg =
   | { t: 'ready'; commitment: string }
   | { t: 'guess'; code: Code }
   | { t: 'result'; hit: number; blow: number }
-  | { t: 'reveal'; secret: Code; salt: string };
+  | { t: 'reveal'; secret: Code; salt: string }
+  // 持ち時間を超えて、推測しないまま番を終えた
+  | { t: 'pass' };
 
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 const isHex = (v: unknown, len: number) => typeof v === 'string' && v.length === len && /^[0-9a-f]+$/.test(v);
@@ -27,6 +29,8 @@ export function decodeHb(data: unknown): HbMsg | null {
     }
     case 'reveal':
       return isValidCode(m.secret) && isHex(m.salt, 32) ? { t: 'reveal', secret: [...m.secret], salt: m.salt as string } : null;
+    case 'pass':
+      return { t: 'pass' };
     default:
       return null;
   }

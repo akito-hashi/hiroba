@@ -1,4 +1,4 @@
-import { CATEGORIES, type Sheet, scoreFor, total, upperBonus } from '../src/yacht/rules';
+import { CATEGORIES, CATEGORY_HINTS, type Sheet, scoreFor, total, upperBonus } from '../src/yacht/rules';
 
 describe('scoreFor', () => {
   test.each([
@@ -38,5 +38,16 @@ describe('ボーナスと合計', () => {
     const sheet: Sheet = { ones: 2, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 18, yacht: 50 };
     expect(upperBonus(sheet)).toBe(0);
     expect(total(sheet)).toBe(62 + 50);
+  });
+});
+
+describe('役の説明', () => {
+  test('すべての役に説明がある', () => {
+    for (const c of CATEGORIES) expect(CATEGORY_HINTS[c].length).toBeGreaterThan(0);
+  });
+  test('固定点の役は、説明の点数が実際の点数と同じ', () => {
+    expect(CATEGORY_HINTS.sStraight).toContain(`${scoreFor('sStraight', [1, 2, 3, 4, 6])}点`);
+    expect(CATEGORY_HINTS.bStraight).toContain(`${scoreFor('bStraight', [1, 2, 3, 4, 5])}点`);
+    expect(CATEGORY_HINTS.yacht).toContain(`${scoreFor('yacht', [3, 3, 3, 3, 3])}点`);
   });
 });

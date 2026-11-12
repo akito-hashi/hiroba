@@ -12,6 +12,7 @@ import { ludoGame } from './games/ludo';
 import { sixGame } from './games/six';
 import { yachtGame } from './games/yacht';
 import type { CpuLevel, GameInstance, GameModule, PlayMode } from './games/types';
+import { clampTurnLimit, formatTurnLimit } from './hitblow/time-limit';
 import { type Connection, hostHub, joinRoom } from './net/peer';
 import { PlazaClient } from './plaza/client';
 import { Hub } from './plaza/hub';
@@ -172,6 +173,49 @@ function levelPicker(level: CpuLevel, onChange: (l: CpuLevel) => void) {
   return box;
 }
 
+// ヒットアンドブローの CPU 対戦の持ち時間。アプリを開いている間だけ覚えておく
+let hbTurnLimit: number | null = null;
+// 持ち時間をはじめて付けるときの値
+const DEFAULT_TURN_LIMIT = 60;
+
+// 1ターンの持ち時間の入力。チェックを外すと制限なし。欄を離れたときに範囲内へ直す
+function turnLimitEditor(value: number | null, onChange: (v: number | null) => void) {
+  const box = el('div', 'limit-editor');
+  const toggle = el('label', 'limit-toggle');
+  const check = el('input');
+  check.type = 'checkbox';
+  check.checked = value !== null;
+  toggle.append(check, el('span', '', '1ターンの持ち時間'));
+  const cur = value ?? DEFAULT_TURN_LIMIT;
+  const num = (v: number, max: number, label: string) => {
+    const input = el('input', 'limit-num');
+    input.type = 'number';
+    input.inputMode = 'numeric';
+    input.min = '0';
+    input.max = String(max);
+    input.value = String(v);
+    input.disabled = value === null;
+    input.setAttribute('aria-label', label);
+    return input;
+  };
+  const min = num(Math.floor(cur / 60), 10, '分');
+  const sec = num(cur % 60, 59, '秒');
+  // 画面を描き直さずに、入力欄の有効・無効と、範囲に直した値をその場で反映する（入力中のカーソルを失わない）
+  const commit = () => {
+    min.disabled = sec.disabled = !check.checked;
+    if (!check.checked) return onChange(null);
+    const v = clampTurnLimit(Number(min.value), Number(sec.value));
+    min.value = String(Math.floor(v / 60));
+    sec.value = String(v % 60);
+    onChange(v);
+  };
+  for (const input of [check, min, sec]) input.addEventListener('change', commit);
+  const fields = el('span', 'limit-fields');
+  fields.append(min, el('span', '', '分'), sec, el('span', '', '秒'));
+  box.append(toggle, fields);
+  return box;
+}
+
 function gameTile(g: GameModule, level: CpuLevel) {
   const tile = el('article', 'tile');
   tile.dataset.game = g.id;
@@ -182,8 +226,15 @@ function gameTile(g: GameModule, level: CpuLevel) {
   chips.append(el('span', 'chip', `友達と ${playersText(GAME_LIMITS[g.id])}`));
   const body = el('div', 'tile-body');
   body.append(el('h3', '', g.title), el('p', 'tile-desc', g.description), chips);
+  if (g.id === 'hb') {
+    body.append(
+      turnLimitEditor(hbTurnLimit, (v) => {
+        hbTurnLimit = v;
+      }),
+    );
+  }
   const actions = el('div', 'tile-actions');
-  const play = button('ひとりで遊ぶ', () => startGame(g, { kind: 'cpu', level }, showTop));
+  const play = button('ひとりで遊ぶ', () => startGame(g, { kind: 'cpu', level, turnLimitSec: hbTurnLimit }, showTop));
   play.className = 'primary';
   actions.append(play);
   if (g.hasPractice) {
@@ -299,7 +350,7 @@ function playAtTable(t: Table) {
   const key = tableKey(t);
   const names = t.players.map((p) => c.nameOf(p));
   const seat = t.players.indexOf(c.me);
-  startGame(gameOf(t.game), { kind: 'online', seat, names, link: c.link(t.id, t.round) }, () => {
+  startGame(gameOf(t.game), { kind: 'online', seat, names, link: c.link(t.id, t.round), turnLimitSec: t.turnLimitSec }, () => {
     // 戻ったら卓の画面へ。ほかの人には「抜けた」と伝わる
     dismissed.add(key);
     stopGame();
@@ -443,6 +494,11 @@ function showTable(t: Table) {
     seats.append(seat);
   }
   card.append(head, seats);
+  // ヒットアンドブローの持ち時間: 卓の主は開始前に変えられ、ほかの人には文字で見せる
+  if (t.game === 'hb') {
+    if (owner && t.status === 'waiting') card.append(turnLimitEditor(t.turnLimitSec, (v) => c.request({ t: 'setTurnLimit', sec: v })));
+    else card.append(el('p', 'muted limit-text', `1ターンの持ち時間：${formatTurnLimit(t.turnLimitSec)}`));
+  }
   const need = min - t.seats.length;
   if (t.status === 'playing') {
     card.append(el('p', 'status', 'ほかのメンバーが遊び終わるのを待っています…'));

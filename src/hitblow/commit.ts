@@ -1,4 +1,4 @@
-import type { Entry } from './match';
+import { type Entry, isGuessed } from './match';
 import { type Code, isValidCode, score } from './rules';
 
 // 正解は相手に渡さず、試合前に「封印値」（正解＋塩のハッシュ）だけを送る。
@@ -19,7 +19,7 @@ export async function commit(secret: Code, salt: string): Promise<string> {
 export async function verifyReveal(commitment: string, secret: unknown, salt: string, entries: Entry[]): Promise<boolean> {
   if (!isValidCode(secret)) return false;
   if ((await commit(secret, salt)) !== commitment) return false;
-  return entries.every(({ guess, result }) => {
+  return entries.filter(isGuessed).every(({ guess, result }) => {
     const r = score(secret, guess);
     return r.hit === result.hit && r.blow === result.blow;
   });
