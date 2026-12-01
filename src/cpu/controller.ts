@@ -26,7 +26,8 @@ export class CpuController {
 
   tick(dtMs: number): void {
     const g = this.game;
-    if (g.status !== 'playing') return;
+    // 置いたあとの動きの再生中は何もしない（終わると次の玉が出て、計画を立て直す）
+    if (g.status !== 'playing' || g.isReplaying()) return;
     // 移動や落下でピースのオブジェクトは作り直されるが、色の配列は出現から着地まで同じ
     if (this.forColors !== g.current.colors) this.planFor(g.current);
     this.timer += dtMs;

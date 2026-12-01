@@ -21,9 +21,10 @@ export function pairLink(link: TableLink, seat: number): PeerLink {
 export type PlayMode =
   | { kind: 'practice' }
   // turnLimitSec はヒットアンドブローの1ターンの持ち時間（秒）。null・省略は制限なし
-  | { kind: 'cpu'; level: CpuLevel; turnLimitSec?: number | null }
+  // winsTarget はシックスボールパズルの勝利数（何本先取か）。省略は最初の値
+  | { kind: 'cpu'; level: CpuLevel; turnLimitSec?: number | null; winsTarget?: number }
   // 卓での対戦。seat は卓の中の席（0 が卓の主）、names は席順の名前
-  | { kind: 'online'; seat: number; names: string[]; link: TableLink; turnLimitSec?: number | null };
+  | { kind: 'online'; seat: number; names: string[]; link: TableLink; turnLimitSec?: number | null; winsTarget?: number };
 
 export type GameContext = {
   root: HTMLElement;

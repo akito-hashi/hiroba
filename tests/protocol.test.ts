@@ -46,6 +46,12 @@ describe('protocol', () => {
     expect(decode({ t: 'attack', chunks: new Array(MAX_CHUNKS + 1).fill('single') })).toBeNull();
   });
 
+  test('白い玉は受け取り、もう使わないオレンジははじく', () => {
+    const white = { ...snap, cells: fullCells.map((c) => (c ? 'white' : c)) };
+    expect(decode(white)).toEqual(white);
+    expect(decode({ ...snap, cells: fullCells.map((c) => (c ? 'orange' : c)) })).toBeNull();
+  });
+
   test('灰色はもう使わない', () => {
     expect(decode({ ...snap, cells: fullCells.map((c) => (c ? 'gray' : c)) })).toBeNull();
   });

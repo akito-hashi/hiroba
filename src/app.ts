@@ -13,6 +13,7 @@ import { sixGame } from './games/six';
 import { yachtGame } from './games/yacht';
 import type { CpuLevel, GameInstance, GameModule, PlayMode } from './games/types';
 import { clampTurnLimit, formatTurnLimit } from './hitblow/time-limit';
+import { DEFAULT_WINS, MAX_WINS, MIN_WINS } from './core/score';
 import { type Connection, hostHub, joinRoom } from './net/peer';
 import { PlazaClient } from './plaza/client';
 import { Hub } from './plaza/hub';
@@ -216,6 +217,35 @@ function turnLimitEditor(value: number | null, onChange: (v: number | null) => v
   return box;
 }
 
+// シックスボールパズルの CPU 対戦の勝利数。アプリを開いている間だけ覚えておく
+let sixWins = DEFAULT_WINS;
+
+// 勝利数（何本先取か）の選択。押した数字に下線を引き、画面は描き直さない
+function winsPicker(value: number, onChange: (v: number) => void) {
+  const box = el('div', 'wins-picker');
+  box.setAttribute('role', 'radiogroup');
+  box.setAttribute('aria-label', '勝利数');
+  box.append(el('span', 'wins-label', '勝利数'));
+  const buttons: HTMLButtonElement[] = [];
+  for (let n = MIN_WINS; n <= MAX_WINS; n++) {
+    const b = button(String(n), () => {
+      buttons.forEach((x, i) => {
+        x.classList.toggle('on', i + MIN_WINS === n);
+        x.setAttribute('aria-checked', String(i + MIN_WINS === n));
+      });
+      onChange(n);
+    });
+    b.className = `wins-num${n === value ? ' on' : ''}`;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(n === value));
+    b.setAttribute('aria-label', `${n}本先取`);
+    buttons.push(b);
+    box.append(b);
+  }
+  box.append(el('span', 'wins-label', '本先取'));
+  return box;
+}
+
 function gameTile(g: GameModule, level: CpuLevel) {
   const tile = el('article', 'tile');
   tile.dataset.game = g.id;
@@ -233,8 +263,15 @@ function gameTile(g: GameModule, level: CpuLevel) {
       }),
     );
   }
+  if (g.id === 'six') {
+    body.append(
+      winsPicker(sixWins, (v) => {
+        sixWins = v;
+      }),
+    );
+  }
   const actions = el('div', 'tile-actions');
-  const play = button('ひとりで遊ぶ', () => startGame(g, { kind: 'cpu', level, turnLimitSec: hbTurnLimit }, showTop));
+  const play = button('ひとりで遊ぶ', () => startGame(g, { kind: 'cpu', level, turnLimitSec: hbTurnLimit, winsTarget: sixWins }, showTop));
   play.className = 'primary';
   actions.append(play);
   if (g.hasPractice) {
@@ -350,7 +387,7 @@ function playAtTable(t: Table) {
   const key = tableKey(t);
   const names = t.players.map((p) => c.nameOf(p));
   const seat = t.players.indexOf(c.me);
-  startGame(gameOf(t.game), { kind: 'online', seat, names, link: c.link(t.id, t.round), turnLimitSec: t.turnLimitSec }, () => {
+  startGame(gameOf(t.game), { kind: 'online', seat, names, link: c.link(t.id, t.round), turnLimitSec: t.turnLimitSec, winsTarget: t.winsTarget }, () => {
     // 戻ったら卓の画面へ。ほかの人には「抜けた」と伝わる
     dismissed.add(key);
     stopGame();
@@ -498,6 +535,11 @@ function showTable(t: Table) {
   if (t.game === 'hb') {
     if (owner && t.status === 'waiting') card.append(turnLimitEditor(t.turnLimitSec, (v) => c.request({ t: 'setTurnLimit', sec: v })));
     else card.append(el('p', 'muted limit-text', `1ターンの持ち時間：${formatTurnLimit(t.turnLimitSec)}`));
+  }
+  // シックスボールパズルの勝利数: 卓の主は開始前に変えられ、ほかの人には文字で見せる
+  if (t.game === 'six') {
+    if (owner && t.status === 'waiting') card.append(winsPicker(t.winsTarget, (v) => c.request({ t: 'setWinsTarget', wins: v })));
+    else card.append(el('p', 'muted limit-text', `${t.winsTarget}本先取`));
   }
   const need = min - t.seats.length;
   if (t.status === 'playing') {

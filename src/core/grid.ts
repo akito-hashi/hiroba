@@ -7,6 +7,12 @@ export const VISIBLE_ROWS = 16;
 export const DANGER_ROW = 15;
 export const ROWS = 18;
 
+// 描画やアニメーション用の連続座標。x は列（奇数段は半個右）、y は段
+export type Point = { x: number; y: number };
+export function toPoint({ c, r }: Cell): Point {
+  return { x: c + (r % 2 === 1 ? 0.5 : 0), y: r };
+}
+
 export function rowWidth(r: number): number {
   return r % 2 === 0 ? COLS : COLS - 1;
 }

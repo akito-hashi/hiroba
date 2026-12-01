@@ -141,4 +141,12 @@ describe('Hub と PlazaClient', () => {
     clients.b.request({ t: 'setTurnLimit', sec: 60 });
     expect(clients.host.state?.tables[0].turnLimitSec).toBe(45);
   });
+
+  test('卓の主が勝利数を変えると、全員に配られる', () => {
+    const { clients } = setup();
+    clients.a.request({ t: 'create', game: 'six' });
+    clients.b.request({ t: 'join', table: clients.a.myTable()!.id });
+    clients.a.request({ t: 'setWinsTarget', wins: 4 });
+    for (const c of Object.values(clients)) expect(c.state?.tables[0].winsTarget).toBe(4);
+  });
 });

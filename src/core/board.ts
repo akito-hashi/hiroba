@@ -1,7 +1,10 @@
 import { COLS, DANGER_ROW, ROWS, type Cell, inBounds, rowWidth, supports } from './grid';
 
-export type Color = 'red' | 'blue' | 'orange' | 'green' | 'purple' | 'yellow';
-export const BALL_COLORS: Color[] = ['red', 'blue', 'orange', 'green', 'purple', 'yellow'];
+export type Color = 'red' | 'blue' | 'white' | 'green' | 'purple' | 'yellow';
+export const BALL_COLORS: Color[] = ['red', 'blue', 'white', 'green', 'purple', 'yellow'];
+
+// 支えがなくて動いた玉の道すじ（動き出す位置から止まる位置まで）
+export type Move = { color: Color; path: Cell[] };
 
 export class Board {
   private cells: (Color | null)[];
@@ -44,22 +47,27 @@ export class Board {
     return [...this.filled()].length;
   }
 
-  // 支えのないボールを止まるまで落とす。下の段から順に処理する。
-  settle(): void {
+  // 支えのないボールを止まるまで落とす。下の段から順に処理する。動いた玉の道すじを返す。
+  settle(): Move[] {
+    const moves: Move[] = [];
     for (let r = 1; r < ROWS; r++) {
       for (let c = 0; c < rowWidth(r); c++) {
         const color = this.get({ c, r });
         if (color === null) continue;
         let pos: Cell = { c, r };
+        const path: Cell[] = [pos];
         let next = this.nextPosition(pos);
         while (next) {
           this.set(pos, null);
           this.set(next, color);
           pos = next;
+          path.push(pos);
           next = this.nextPosition(pos);
         }
+        if (path.length > 1) moves.push({ color, path });
       }
     }
+    return moves;
   }
 
   // 次に移動する先。止まるなら null。

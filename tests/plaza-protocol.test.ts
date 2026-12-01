@@ -13,6 +13,7 @@ describe('子 → 親', () => {
     { t: 'leftGame', table: 3, round: 2 },
     { t: 'setTurnLimit', sec: 90 },
     { t: 'setTurnLimit', sec: null },
+    { t: 'setWinsTarget', wins: 4 },
     { t: 'game', table: 3, round: 2, to: 1, m: { t: 'roll' } },
     { t: 'game', table: 3, round: 2, to: 'all', m: { x: [1, 2] } },
   ];
@@ -46,13 +47,19 @@ describe('持ち時間の要求', () => {
   });
 });
 
+describe('勝利数の要求', () => {
+  test.each([{ wins: 0 }, { wins: 6 }, { wins: 2.5 }, { wins: '3' }, {}])('範囲外・不正な値は null: %j', (v) => {
+    expect(decodeToHub({ t: 'setWinsTarget', ...v })).toBeNull();
+  });
+});
+
 describe('親 → 子', () => {
   const state: PlazaState = {
     members: [
       { id: 'h', name: 'ホスト' },
       { id: 'a', name: 'たろう' },
     ],
-    tables: [{ id: 1, game: 'six', seats: ['h', 'a'], status: 'playing', round: 1, players: ['h', null], turnLimitSec: null }],
+    tables: [{ id: 1, game: 'six', seats: ['h', 'a'], status: 'playing', round: 1, players: ['h', null], turnLimitSec: null, winsTarget: 2 }],
   };
   const samples: FromHub[] = [
     { t: 'welcome', you: 'a' },
@@ -72,6 +79,8 @@ describe('親 → 子', () => {
     { t: 'state', state: { members: [{ id: 'a', name: 'x'.repeat(50) }], tables: [] } },
     { t: 'state', state: { members: [], tables: [{ ...state.tables[0], turnLimitSec: '60' }] } },
     { t: 'state', state: { members: [], tables: [{ ...state.tables[0], turnLimitSec: 5 }] } },
+    { t: 'state', state: { members: [], tables: [{ ...state.tables[0], winsTarget: '3' }] } },
+    { t: 'state', state: { members: [], tables: [{ ...state.tables[0], winsTarget: 6 }] } },
     { t: 'game', table: 1, round: 1, from: -1, m: {} },
   ])('壊れたデータは null: %j', (data) => {
     expect(decodeFromHub(data)).toBeNull();
@@ -81,5 +90,11 @@ describe('親 → 子', () => {
     const { turnLimitSec: _, ...old } = state.tables[0];
     const got = decodeFromHub({ t: 'state', state: { members: state.members, tables: [old] } });
     expect(got?.t === 'state' && got.state.tables[0].turnLimitSec).toBeNull();
+  });
+
+  test('勝利数のない古い形の卓は、2本先取として受け取る', () => {
+    const { winsTarget: _, ...old } = state.tables[0];
+    const got = decodeFromHub({ t: 'state', state: { members: state.members, tables: [old] } });
+    expect(got?.t === 'state' && got.state.tables[0].winsTarget).toBe(2);
   });
 });

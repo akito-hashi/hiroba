@@ -1,6 +1,5 @@
 import type { Cell } from '../core/grid';
 import type { Role } from '../core/match';
-import type { ResolveResult } from '../core/resolve';
 
 export const EFFECT_MS = 1100;
 
@@ -18,9 +17,9 @@ export type ActiveEffect = { cells: Cell[]; label: string | null; progress: numb
 export class Effects {
   private list: { cells: Cell[]; label: string | null; born: number }[] = [];
 
-  add(result: ResolveResult, now: number): void {
-    const best = ROLE_ORDER.find((r) => result.roles.includes(r));
-    this.list.push({ cells: result.clearedCells, label: best ? ROLE_LABEL[best] : null, born: now });
+  add(cells: Cell[], roles: Role[], now: number): void {
+    const best = ROLE_ORDER.find((r) => roles.includes(r));
+    this.list.push({ cells, label: best ? ROLE_LABEL[best] : null, born: now });
   }
 
   active(now: number): ActiveEffect[] {

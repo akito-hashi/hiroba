@@ -317,14 +317,15 @@ button.create-btn:hover:not(:disabled) {
   color: #6b4a2b;
 }
 
-/* ---- シックスボールパズル: 盤のまわりを携帯ゲーム機の黒い縁で囲む ---- */
+/* ---- シックスボールパズル: カフェに置いたゲーム機。木の筐体に真鍮の細い縁 ---- */
 #stage {
   padding: 16px;
-  border-radius: 26px;
-  background: linear-gradient(180deg, #2a2440, #17132a);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #6b3f1c, #4f2d12);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.08),
-    0 6px 0 #0c0a18,
+    inset 0 0 0 2px #c9a26b,
+    inset 0 2px 0 4px rgba(255, 255, 255, 0.06),
+    0 6px 0 #3a220e,
     0 18px 30px rgba(60, 30, 0, 0.4);
 }
 #message {
@@ -584,5 +585,43 @@ kbd {
 .table-room .limit-text {
   justify-content: center;
   text-align: center;
+  margin: 4px 0 0;
+}
+
+/* ---- シックスボールパズルの勝利数の選択: 数字を並べ、選んでいるものに下線 ---- */
+.wins-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.wins-label {
+  font-weight: 700;
+  margin: 0 4px;
+}
+.wins-picker button.wins-num,
+.wins-picker button.wins-num:hover:not(:disabled) {
+  min-width: 26px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-weight: 700;
+}
+.wins-picker button.wins-num:hover:not(:disabled) {
+  color: var(--ink);
+}
+.wins-picker button.wins-num.on,
+.wins-picker button.wins-num.on:hover:not(:disabled) {
+  color: var(--ink);
+  border-bottom: 3px solid var(--pink);
+}
+.table-room .wins-picker {
+  justify-content: center;
   margin: 4px 0 0;
 }

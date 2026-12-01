@@ -36,7 +36,7 @@ function walk(start: Cell, dirs: number[]): Cell {
   return dirs.reduce((cell, d) => step(cell, d), start);
 }
 
-function shapesFrom(a: Cell): Record<Role, Cell[][]> {
+export function shapesFrom(a: Cell): Record<Role, Cell[][]> {
   // ピラミッドの2段目の向き: 1=北東（上向き）, 5=南東（下向き）
   const pyramid = (up: number) => [
     a,

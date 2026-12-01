@@ -193,3 +193,37 @@ describe('ヒットアンドブローの持ち時間', () => {
     expect(p.table(t)?.turnLimitSec).toBeNull();
   });
 });
+
+describe('シックスボールパズルの勝利数', () => {
+  function sixTable() {
+    const p = plazaWith('あき', 'ぶん');
+    const t = p.createTable('m1', 'six')!;
+    p.joinTable('m2', t);
+    return { p, t };
+  }
+
+  test('作った卓は2本先取。卓の主が開始前に変えられ、再開しても残る', () => {
+    const { p, t } = sixTable();
+    expect(p.table(t)?.winsTarget).toBe(2);
+    expect(p.setWinsTarget('m1', 3)).toBe(true);
+    p.start('m1');
+    p.leftGame('m1', t, 1);
+    p.leftGame('m2', t, 1);
+    p.start('m1');
+    expect(p.table(t)?.winsTarget).toBe(3);
+  });
+
+  test('主でない人・開始後・範囲外・ほかのゲームの卓では変わらない', () => {
+    const { p, t } = sixTable();
+    expect(p.setWinsTarget('m2', 4)).toBe(false);
+    expect(p.setWinsTarget('m1', 0)).toBe(false);
+    expect(p.setWinsTarget('m1', 6)).toBe(false);
+    expect(p.setWinsTarget('m1', 2.5)).toBe(false);
+    p.start('m1');
+    expect(p.setWinsTarget('m1', 4)).toBe(false);
+    expect(p.table(t)?.winsTarget).toBe(2);
+    const q = plazaWith('あき');
+    q.createTable('m1', 'yacht');
+    expect(q.setWinsTarget('m1', 3)).toBe(false);
+  });
+});

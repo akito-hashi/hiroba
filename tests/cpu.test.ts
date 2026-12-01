@@ -44,7 +44,7 @@ describe('cpuChooseMove の速さ', () => {
 
 describe('Score', () => {
   test('3本先取で勝者が決まる', () => {
-    const s = new Score();
+    const s = new Score(3);
     s.record(0);
     s.record(0);
     expect(s.winner()).toBeNull();

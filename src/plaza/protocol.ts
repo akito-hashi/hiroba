@@ -1,3 +1,4 @@
+import { DEFAULT_WINS, isWinsTarget } from '../core/score';
 import { isTurnLimit } from '../hitblow/time-limit';
 import { GAME_IDS, type GameId, MAX_MEMBERS, NAME_MAX, type PlazaState, type Table } from './state';
 
@@ -13,6 +14,7 @@ export type ToHub =
   | { t: 'leaveTable' }
   | { t: 'start' }
   | { t: 'setTurnLimit'; sec: number | null }
+  | { t: 'setWinsTarget'; wins: number }
   | { t: 'leftGame'; table: number; round: number }
   // 卓の中のゲームのメッセージ。to は宛先の席か全員
   | { t: 'game'; table: number; round: number; to: number | 'all'; m: unknown };
@@ -46,6 +48,8 @@ export function decodeToHub(data: unknown): ToHub | null {
     case 'leaveTable':
     case 'start':
       return { t: data.t };
+    case 'setWinsTarget':
+      return isWinsTarget(data.wins) ? { t: 'setWinsTarget', wins: data.wins } : null;
     case 'setTurnLimit':
       return isTurnLimit(data.sec) ? { t: 'setTurnLimit', sec: data.sec } : null;
     case 'leftGame':
@@ -65,11 +69,14 @@ function decodeTable(v: unknown): Table | null {
   // 持ち時間のない古い形の状態は、制限なしとして受け取る
   const turnLimitSec = v.turnLimitSec === undefined ? null : v.turnLimitSec;
   if (!isTurnLimit(turnLimitSec)) return null;
+  // 勝利数のない古い形の状態は、最初の値（2本先取）として受け取る
+  const winsTarget = v.winsTarget === undefined ? DEFAULT_WINS : v.winsTarget;
+  if (!isWinsTarget(winsTarget)) return null;
   if (!isCount(id) || !isGame(game) || !isCount(round)) return null;
   if (status !== 'waiting' && status !== 'playing') return null;
   if (!Array.isArray(seats) || seats.length > MAX_SEATS || !seats.every(isId)) return null;
   if (!Array.isArray(players) || players.length > MAX_SEATS || !players.every((p) => p === null || isId(p))) return null;
-  return { id, game, seats: [...seats], status, round, players: [...players], turnLimitSec };
+  return { id, game, seats: [...seats], status, round, players: [...players], turnLimitSec, winsTarget };
 }
 
 function decodeState(v: unknown): PlazaState | null {

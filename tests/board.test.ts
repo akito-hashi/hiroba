@@ -1,5 +1,5 @@
 import { BALL_COLORS, Board } from '../src/core/board';
-import { DANGER_ROW, rowWidth } from '../src/core/grid';
+import { DANGER_ROW, rowWidth, toPoint } from '../src/core/grid';
 
 function fillRow(b: Board, r: number, except: number[] = []) {
   for (let c = 0; c < rowWidth(r); c++) {
@@ -65,8 +65,8 @@ describe('Board.isOverLine', () => {
 });
 
 describe('BALL_COLORS', () => {
-  test('本家と同じ6種類', () => {
-    expect([...BALL_COLORS].sort()).toEqual(['blue', 'green', 'orange', 'purple', 'red', 'yellow']);
+  test('6種類（オレンジの代わりに白）', () => {
+    expect([...BALL_COLORS].sort()).toEqual(['blue', 'green', 'purple', 'red', 'white', 'yellow']);
   });
 });
 
@@ -77,5 +77,30 @@ describe('Board.clone', () => {
     const copy = b.clone();
     copy.set({ c: 0, r: 0 }, null);
     expect(b.get({ c: 0, r: 0 })).toBe('red');
+  });
+});
+
+describe('Board.settle の道すじ', () => {
+  test('動いた玉の道すじを返す', () => {
+    const b = new Board();
+    b.set({ c: 2, r: 2 }, 'blue');
+    const moves = b.settle();
+    expect(moves).toEqual([{ color: 'blue', path: [{ c: 2, r: 2 }, { c: 2, r: 0 }] }]);
+    expect(b.get({ c: 2, r: 0 })).toBe('blue');
+  });
+
+  test('支えがあって動かない玉は入らない', () => {
+    const b = new Board();
+    b.set({ c: 3, r: 0 }, 'red');
+    b.set({ c: 4, r: 0 }, 'red');
+    b.set({ c: 3, r: 1 }, 'blue');
+    expect(b.settle()).toEqual([]);
+  });
+});
+
+describe('toPoint', () => {
+  test('奇数段は半個右', () => {
+    expect(toPoint({ c: 3, r: 1 })).toEqual({ x: 3.5, y: 1 });
+    expect(toPoint({ c: 3, r: 2 })).toEqual({ x: 3, y: 2 });
   });
 });

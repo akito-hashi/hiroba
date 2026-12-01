@@ -1,6 +1,7 @@
 // 広場（大人数の部屋）と、その中の卓の状態。親のブラウザだけが正しい記録を持つ。
 // 通信からは切り離してあり、要求を受けて状態を変えるだけ。
 
+import { DEFAULT_WINS, isWinsTarget } from '../core/score';
 import { isTurnLimit } from '../hitblow/time-limit';
 
 export type GameId = 'six' | 'yacht' | 'hb' | 'ludo' | 'baseball';
@@ -29,6 +30,8 @@ export type Table = {
   players: (string | null)[];
   // ヒットアンドブローの1ターンの持ち時間（秒）。null は制限なし。卓がある間は残る
   turnLimitSec: number | null;
+  // シックスボールパズルの勝利数（何本先取か）。卓がある間は残る
+  winsTarget: number;
 };
 export type PlazaState = { members: Member[]; tables: Table[] };
 export type JoinResult = { ok: true } | { ok: false; reason: 'full' | 'name' | 'dup' };
@@ -76,7 +79,7 @@ export class Plaza {
 
   createTable(id: string, game: GameId): number | null {
     if (!this.member(id) || this.tableOf(id)) return null;
-    const t: Table = { id: this.nextTableId++, game, seats: [id], status: 'waiting', round: 0, players: [], turnLimitSec: null };
+    const t: Table = { id: this.nextTableId++, game, seats: [id], status: 'waiting', round: 0, players: [], turnLimitSec: null, winsTarget: DEFAULT_WINS };
     this.tables.push(t);
     return t.id;
   }
@@ -102,6 +105,14 @@ export class Plaza {
     const t = this.tableOf(id);
     if (!t || t.seats[0] !== id || t.status !== 'waiting' || t.game !== 'hb' || !isTurnLimit(sec)) return false;
     t.turnLimitSec = sec;
+    return true;
+  }
+
+  // 勝利数を変えられるのは、シックスボールパズルの卓の主が開始前のときだけ
+  setWinsTarget(id: string, wins: number): boolean {
+    const t = this.tableOf(id);
+    if (!t || t.seats[0] !== id || t.status !== 'waiting' || t.game !== 'six' || !isWinsTarget(wins)) return false;
+    t.winsTarget = wins;
     return true;
   }
 

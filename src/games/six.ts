@@ -4,7 +4,7 @@ import { CpuSession, OnlineSession, type Session, SoloSession, type Ui } from '.
 import { type GameContext, type GameInstance, type GameModule, pairLink } from './types';
 
 const GAP = 24;
-// ネオン枠の光が切れないよう、外周に余白をとる
+// 盤を囲む木の枠が切れないよう、外周に余白をとる
 const MARGIN = 18;
 const WIDTH = PANEL_W * 2 + GAP + MARGIN * 2;
 const HEIGHT = BOARD_H + MARGIN * 2;
@@ -80,10 +80,10 @@ function mount(ctx: GameContext): GameInstance {
   let offMessage = () => {};
   const mode = ctx.mode;
   if (mode.kind === 'practice') session = new SoloSession(ui);
-  else if (mode.kind === 'cpu') session = new CpuSession(ui, mode.level);
+  else if (mode.kind === 'cpu') session = new CpuSession(ui, mode.level, mode.winsTarget);
   else {
     const link = pairLink(mode.link, mode.seat);
-    const online = new OnlineSession(ui, mode.seat === 0 ? 0 : 1, (m) => link.send(m));
+    const online = new OnlineSession(ui, mode.seat === 0 ? 0 : 1, (m) => link.send(m), mode.winsTarget);
     offMessage = link.onMessage((data) => {
       const m = decode(data);
       if (m) online.onMessage(m);

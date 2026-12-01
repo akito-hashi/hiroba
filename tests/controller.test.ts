@@ -30,4 +30,23 @@ describe('CpuController', () => {
     };
     expect(survive('strong')).toBeGreaterThanOrEqual(survive('weak'));
   });
+
+  test('再生中は入力せず、再生が終わってから次の玉の計画を立てる', () => {
+    const g = new Game(3);
+    const cpu = new CpuController(g, 'strong', 3);
+    g.input('hardDrop');
+    expect(g.isReplaying()).toBe(true);
+    const inputs: string[] = [];
+    const orig = g.input.bind(g);
+    g.input = (a) => {
+      inputs.push(a);
+      orig(a);
+    };
+    for (let i = 0; i < 5; i++) cpu.tick(1000);
+    expect(inputs).toEqual([]);
+    g.tick(60_000);
+    expect(g.isReplaying()).toBe(false);
+    for (let i = 0; i < 5; i++) cpu.tick(1000);
+    expect(inputs.length).toBeGreaterThan(0);
+  });
 });

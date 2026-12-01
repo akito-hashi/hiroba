@@ -67,7 +67,9 @@ export class Hub {
               ? this.plaza.start(id)
               : m.t === 'setTurnLimit'
                 ? this.plaza.setTurnLimit(id, m.sec)
-                : this.plaza.leftGame(id, m.table, m.round);
+                : m.t === 'setWinsTarget'
+                  ? this.plaza.setWinsTarget(id, m.wins)
+                  : this.plaza.leftGame(id, m.table, m.round);
     if (changed) this.broadcast();
   }
 
